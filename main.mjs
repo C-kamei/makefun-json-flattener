@@ -24,7 +24,8 @@
 //
 // Method: JSON.parse once; one recursive walk per row collects columns and
 // the row's flattened [name, cell] pairs; columns are sorted once; each row
-// fills a cells array by column index and is joined. No hashing shortcuts,
+// fills a cells array by column index and is joined, skipping quote() for
+// empty cells (sparse tables are mostly empty). No hashing shortcuts,
 // no locale/case/numeric collation anywhere.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -95,7 +96,15 @@ for (let i = 0; i < rows.length; i++) {
   for (let j = 0; j < pairs.length; j += 2) {
     cells[index[pairs[j]]] = pairs[j + 1];
   }
-  lines[i + 1] = cells.map(quote).join(",");
+  // Empty cells need no quoting (quote("") is ""), so skip the four
+  // includes() checks for them; sparse tables are mostly empty cells.
+  let line = "";
+  for (let c = 0; c < n; c++) {
+    if (c) line += ",";
+    const cell = cells[c];
+    if (cell !== "") line += quote(cell);
+  }
+  lines[i + 1] = line;
 }
 
 const out = lines.join("\n") + "\n";
